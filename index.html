@@ -335,7 +335,7 @@ async function startCamera(){
   }
   video.hidden=false;photo.hidden=true;video.srcObject=stream;
   try{await video.play();}catch(e){}
-  cameraRunning=true;liveActive=true;pauseLive=false;
+  cameraRunning=true;liveActive=true;pauseLive=modalOpen;
   syncOverlayToVideo();
   stageHint.hidden=true;liveBadge.hidden=false;perfEl.hidden=false;
   startBtn.classList.remove("primary");startBtn.classList.add("camera-on");startBtn.querySelector("svg").style.display="none";
@@ -412,11 +412,26 @@ enrollName.addEventListener("input",updateEnrollButtons);
 function openEnroll(){
   if(!modelsReady) return;
   enrollSamples=[];enrollName.value="";enrollBusy=false;modalOpen=true;pauseLive=true;
-  setEnrollStatus("Choisissez une ou plusieurs photos, ou capturez depuis la caméra.","");
   renderSamples();updateEnrollButtons();
   enrollModal.hidden=false;enrollModal.setAttribute("aria-hidden","false");
   requestAnimationFrame(function(){enrollModal.classList.add("open");});
   setTimeout(function(){try{enrollName.focus({preventScroll:true});}catch(e){}},220);
+  if(cameraRunning){
+    setEnrollStatus("Caméra prête. Cadrez votre visage puis appuyez sur « Capturer », ou importez des photos.","ok");
+  }else{
+    // Ouvre automatiquement la caméra : « Capturer » est ainsi utilisable immédiatement.
+    setEnrollStatus("Activation de la caméra… Autorisez l’accès si Chrome le demande.","");
+    startCamera().then(function(){
+      if(!modalOpen) return;
+      pauseLive=true;
+      if(cameraRunning){
+        if(!enrollSamples.length && !enrollBusy) setEnrollStatus("Caméra prête. Cadrez votre visage puis appuyez sur « Capturer », ou importez des photos.","ok");
+      }else if(!enrollSamples.length && !enrollBusy){
+        setEnrollStatus("Caméra indisponible. Autorisez la caméra dans Chrome ou utilisez « Importer photos ».","warn");
+      }
+      updateEnrollButtons();
+    });
+  }
 }
 function closeEnroll(){
   if(enrollBusy) return;
@@ -451,7 +466,8 @@ function makeThumb(source,box){
   return c.toDataURL("image/jpeg",0.74);
 }
 snapBtn.addEventListener("click",async function(){
-  if(enrollBusy||!cameraRunning||!video.videoWidth) return;
+  if(enrollBusy||!modelsReady) return;
+  if(!cameraRunning||!video.videoWidth){setEnrollStatus("La caméra n’est pas encore prête. Patientez une seconde puis appuyez de nouveau sur « Capturer ».","warn");return;}
   const c=document.createElement("canvas");c.width=video.videoWidth;c.height=video.videoHeight;c.getContext("2d").drawImage(video,0,0,c.width,c.height);
   await addEnrollSource(c,"caméra");
 });
