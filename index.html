@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#050913">
+<meta name="description" content="Nimba Face : reconnaissance faciale locale dans votre navigateur. Enrôlez vos visages, reconnaissez-les depuis la caméra ou une photo. Aucune image envoyée sur Internet.">
+<title>Nimba Face — Reconnaissance faciale locale</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{--bg:#050913;--panel:#0b1425;--panel2:#0f1a2f;--line:rgba(148,163,184,.17);--text:#f1f5f9;--muted:#94a3b8;--cyan:#22d3ee;--blue:#3b82f6;--green:#34d399;--amber:#fbbf24;--danger:#f87171;--radius:24px}
+*{box-sizing:border-box}
+html{background:#050913;color-scheme:dark}
+body{margin:0;min-height:100vh;color:var(--text);font-family:Inter,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:radial-gradient(900px 500px at 85% -10%,rgba(37,99,235,.25),transparent 65%),radial-gradient(700px 450px at -10% 35%,rgba(34,211,238,.10),transparent 65%),#050913;-webkit-font-smoothing:antialiased}
+button,input{font:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible,input:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+[hidden]{display:none!important}
+.app{width:100%;max-width:1100px;margin:0 auto;padding:0 16px 30px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 2px 16px}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.logo{width:47px;height:47px;border-radius:15px;display:grid;place-items:center;flex:none;background:linear-gradient(145deg,#0e2440,#071120);border:1px solid rgba(34,211,238,.35);box-shadow:0 0 26px rgba(34,211,238,.14),inset 0 1px rgba(255,255,255,.08)}
+.logo svg{width:35px;height:35px}
+.brand h1{margin:0;font-size:21px;line-height:1.05;letter-spacing:.4px;font-weight:800}
+.brand h1 span{color:var(--cyan)}
+.brand p{margin:4px 0 0;color:var(--muted);font-size:11.5px;letter-spacing:.25px}
+.pill{display:inline-flex;align-items:center;gap:7px;border-radius:999px;padding:8px 11px;font-size:11px;font-weight:700;letter-spacing:.35px;white-space:nowrap;border:1px solid var(--line);background:rgba(15,23,42,.72);color:var(--muted)}
+.pill i{width:7px;height:7px;border-radius:50%;background:currentColor;display:block}
+.pill.loading{color:var(--amber)}
+.pill.loading i{animation:pulse 1s infinite}
+.pill.ready{color:var(--green);border-color:rgba(52,211,153,.24);background:rgba(6,78,59,.22)}
+.pill.error{color:var(--danger);border-color:rgba(248,113,113,.3)}
+@keyframes pulse{50%{opacity:.35}}
+.layout{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(310px,.8fr);gap:18px;align-items:start}
+.card{background:linear-gradient(180deg,rgba(15,26,47,.91),rgba(9,17,32,.92));border:1px solid var(--line);border-radius:var(--radius);box-shadow:0 18px 55px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.035)}
+.stage-card{padding:12px}
+.stage{position:relative;width:100%;aspect-ratio:4/3;border-radius:18px;overflow:hidden;background:#020617;border:1px solid rgba(148,163,184,.14)}
+.stage video,.stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#020617}
+#video{transform:scaleX(-1)}
+#overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
+.stage:after{content:"";position:absolute;inset:0;pointer-events:none;z-index:2;border-radius:17px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.035);background:linear-gradient(180deg,rgba(255,255,255,.025),transparent 22%)}
+.stage-hint{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;background:radial-gradient(circle at 50% 42%,rgba(34,211,238,.10),transparent 45%)}
+.stage-hint svg{width:82px;height:82px;margin-bottom:12px;filter:drop-shadow(0 0 16px rgba(34,211,238,.28))}
+.stage-hint strong{font-size:16px;font-weight:750;letter-spacing:.1px}
+.stage-hint span{font-size:12.5px;color:var(--muted);margin-top:6px;max-width:280px;line-height:1.5}
+.live-badge{position:absolute;z-index:5;top:12px;left:12px;display:inline-flex;align-items:center;gap:7px;padding:7px 10px;border-radius:999px;background:rgba(2,6,23,.74);backdrop-filter:blur(8px);border:1px solid rgba(52,211,153,.28);font-size:10px;font-weight:800;letter-spacing:.7px;color:#a7f3d0}
+.live-badge i{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green);animation:pulse 1.2s infinite}
+.controls{display:grid;grid-template-columns:1.12fr .88fr;gap:10px;margin-top:12px}
+.btn{border:0;border-radius:14px;min-height:50px;padding:0 15px;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:750;font-size:14px;line-height:1.15;transition:transform .12s,filter .12s,opacity .12s;user-select:none}
+.btn:active:not(:disabled){transform:scale(.985)}
+.btn:disabled{opacity:.42;cursor:not-allowed;filter:saturate(.6)}
+.btn svg{width:19px;height:19px;flex:none}
+.btn.primary{color:#04121e;background:linear-gradient(135deg,#67e8f9,#22d3ee 45%,#3b82f6);box-shadow:0 9px 26px rgba(34,211,238,.2),inset 0 1px rgba(255,255,255,.45)}
+.btn.ghost{color:#dbeafe;background:rgba(15,23,42,.86);border:1px solid rgba(148,163,184,.22)}
+.btn.secondary{color:#cffafe;background:rgba(8,145,178,.14);border:1px solid rgba(34,211,238,.33);box-shadow:inset 0 1px rgba(255,255,255,.04)}
+.btn.full{width:100%}
+.btn.camera-on{color:#fee2e2;background:rgba(127,29,29,.28);border:1px solid rgba(248,113,113,.38);box-shadow:none}
+.btn.save{color:#052e1b;background:linear-gradient(135deg,#6ee7b7,#34d399);box-shadow:0 8px 24px rgba(52,211,153,.18);margin-top:14px}
+.summary{display:flex;align-items:flex-start;gap:10px;min-height:46px;margin-top:12px;padding:12px 13px;border-radius:14px;background:rgba(2,6,23,.48);border:1px solid rgba(148,163,184,.12);color:#cbd5e1;font-size:13px;line-height:1.42}
+.summary .dot{flex:none;width:8px;height:8px;border-radius:50%;margin-top:4px;background:#64748b;box-shadow:0 0 0 4px rgba(100,116,139,.12)}
+.summary[data-kind="ok"] .dot{background:var(--green);box-shadow:0 0 0 4px rgba(52,211,153,.13)}
+.summary[data-kind="ok"]{border-color:rgba(52,211,153,.22);color:#d1fae5}
+.summary[data-kind="warn"] .dot{background:var(--amber);box-shadow:0 0 0 4px rgba(251,191,36,.12)}
+.summary[data-kind="warn"]{border-color:rgba(251,191,36,.19);color:#fef3c7}
+.summary[data-kind="danger"] .dot{background:var(--danger);box-shadow:0 0 0 4px rgba(248,113,113,.12)}
+.summary[data-kind="danger"]{border-color:rgba(248,113,113,.25);color:#fee2e2}
+.perf{font-size:10.5px;color:#64748b;text-align:right;margin:5px 3px 0;letter-spacing:.2px}
+.disclaimer{font-size:11.5px;color:#8fa0b8;line-height:1.55;margin:11px 4px 2px}
+.disclaimer b{color:#cbd5e1;font-weight:650}
+.sidebar{display:flex;flex-direction:column;gap:16px;min-width:0}
+.section{padding:18px}
+.enroll-card{position:relative;overflow:hidden;border-color:rgba(34,211,238,.24);background:linear-gradient(145deg,rgba(12,34,56,.95),rgba(12,20,38,.96))}
+.enroll-card:before{content:"";position:absolute;width:170px;height:170px;border-radius:50%;right:-60px;top:-85px;background:radial-gradient(circle,rgba(34,211,238,.24),transparent 68%);pointer-events:none}
+.enroll-head{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.enroll-icon{width:43px;height:43px;border-radius:14px;display:grid;place-items:center;background:rgba(34,211,238,.11);border:1px solid rgba(34,211,238,.22);color:#67e8f9;flex:none}
+.enroll-icon svg{width:24px;height:24px}
+.section h2{margin:0;font-size:16px;font-weight:780;letter-spacing:.1px}
+.enroll-card p{margin:0 0 14px;font-size:12.5px;color:#a8b8cd;line-height:1.55}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.count{min-width:29px;height:25px;padding:0 8px;display:inline-grid;place-items:center;border-radius:999px;background:rgba(34,211,238,.12);border:1px solid rgba(34,211,238,.18);color:#a5f3fc;font-size:11.5px;font-weight:800}
+.people-list{display:flex;flex-direction:column;gap:8px}
+.empty{display:flex;flex-direction:column;align-items:center;text-align:center;padding:18px 12px 12px;color:var(--muted);font-size:12.5px;line-height:1.5}
+.empty svg{width:46px;height:46px;opacity:.55;margin-bottom:8px}
+.person{display:flex;align-items:center;gap:11px;padding:8px;border-radius:16px;background:rgba(2,6,23,.45);border:1px solid rgba(148,163,184,.11)}
+.person img{width:46px;height:46px;border-radius:50%;object-fit:cover;flex:none;border:1px solid rgba(34,211,238,.3);background:#0f172a}
+.person .meta{min-width:0;flex:1}
+.person .name{font-size:13.5px;font-weight:720;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.person .sub{font-size:10.5px;color:var(--muted);margin-top:3px}
+.icon-btn{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;flex:none;color:#94a3b8;background:transparent;border:1px solid transparent}
+.icon-btn:hover{color:#fca5a5;background:rgba(127,29,29,.2);border-color:rgba(248,113,113,.18)}
+.icon-btn svg{width:18px;height:18px}
+.settings label{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;font-weight:680;color:#dbeafe}
+.settings output{color:#67e8f9;font-size:13px;font-weight:800}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:999px;background:linear-gradient(90deg,var(--cyan) 0%,var(--cyan) var(--fill,45%),#1e293b var(--fill,45%),#1e293b 100%);margin:17px 0 11px;outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:#e0f2fe;border:3px solid var(--cyan);box-shadow:0 0 15px rgba(34,211,238,.35);cursor:pointer}
+input[type=range]::-moz-range-thumb{width:17px;height:17px;border-radius:50%;background:#e0f2fe;border:3px solid var(--cyan);cursor:pointer}
+.hint{font-size:11.5px;line-height:1.5;color:var(--muted)}
+footer{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:20px;padding:0 4px;color:#64748b;font-size:10.5px;line-height:1.5}
+footer b{color:#94a3b8;font-weight:650;letter-spacing:.15px}
+.modal{position:fixed;inset:0;z-index:100;display:flex;align-items:flex-end;justify-content:center;background:rgba(2,6,23,.78);backdrop-filter:blur(9px);opacity:0;transition:opacity .2s ease}
+.modal.open{opacity:1}
+.sheet{width:100%;max-width:560px;max-height:93vh;overflow-y:auto;background:linear-gradient(180deg,#0e1b31,#091222);border:1px solid rgba(148,163,184,.22);border-bottom:0;border-radius:27px 27px 0 0;padding:20px 18px 24px;transform:translateY(30px);transition:transform .22s ease;box-shadow:0 -20px 80px rgba(0,0,0,.5)}
+.modal.open .sheet{transform:translateY(0)}
+@media(min-width:720px){.modal{align-items:center}.sheet{border-radius:27px;border-bottom:1px solid rgba(148,163,184,.22);margin:20px}}
+.sheet-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:15px}
+.eyebrow{display:block;font-size:9.5px;letter-spacing:1.4px;color:#67e8f9;font-weight:800;margin-bottom:4px}
+.sheet h2{margin:0;font-size:21px;font-weight:800;letter-spacing:.1px}
+.close{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:rgba(15,23,42,.8);color:#cbd5e1;font-size:23px;line-height:1;display:grid;place-items:center;flex:none}
+.field{display:block;font-size:12px;font-weight:680;color:#cbd5e1;margin-bottom:12px}
+.field input{display:block;width:100%;height:52px;margin-top:7px;padding:0 14px;border-radius:14px;background:#060d1b;color:#f8fafc;border:1px solid rgba(148,163,184,.22);font-size:16px;outline:none}
+.field input:focus{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(34,211,238,.12)}
+.enroll-tips{padding:11px 13px;border-radius:14px;background:rgba(34,211,238,.065);border:1px solid rgba(34,211,238,.15);color:#a8bdd2;font-size:11.5px;line-height:1.55;margin-bottom:13px}
+.enroll-tips b{color:#cffafe}
+.enroll-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.enroll-actions .btn{min-height:48px;font-size:13px;padding:0 9px}
+.enroll-status{margin-top:12px;padding:10px 12px;border-radius:12px;border:1px solid rgba(148,163,184,.13);background:rgba(2,6,23,.42);color:#94a3b8;font-size:12px;line-height:1.45;min-height:40px}
+.enroll-status[data-type=ok]{color:#a7f3d0;border-color:rgba(52,211,153,.23);background:rgba(6,78,59,.15)}
+.enroll-status[data-type=warn]{color:#fde68a;border-color:rgba(251,191,36,.22);background:rgba(120,53,15,.14)}
+.enroll-status[data-type=err]{color:#fecaca;border-color:rgba(248,113,113,.26);background:rgba(127,29,29,.17)}
+.sample-strip{display:flex;flex-wrap:wrap;gap:9px;margin-top:11px}
+.sample{position:relative;width:68px;height:68px;border-radius:14px;overflow:hidden;border:1px solid rgba(34,211,238,.28);background:#020617;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.sample img{width:100%;height:100%;object-fit:cover;display:block}
+.sample span{position:absolute;left:5px;bottom:4px;background:rgba(2,6,23,.75);color:#a5f3fc;border-radius:6px;padding:1px 5px;font-size:9px;font-weight:800}
+.sample button{position:absolute;right:3px;top:3px;width:20px;height:20px;border-radius:50%;border:0;background:rgba(2,6,23,.78);color:#fecaca;font-size:14px;line-height:1;display:grid;place-items:center;padding:0}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:200;max-width:calc(100vw - 32px);padding:11px 16px;border-radius:999px;background:#e2e8f0;color:#0f172a;font-size:12.5px;font-weight:700;box-shadow:0 12px 34px rgba(0,0,0,.4);text-align:center;animation:toastIn .22s ease}
+@keyframes toastIn{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
+@media(max-width:880px){.layout{grid-template-columns:1fr}.sidebar{display:grid;grid-template-columns:1fr 1fr}.sidebar .settings{grid-column:1/-1}}
+@media(max-width:560px){.app{padding:0 12px 24px}.topbar{padding-top:14px}.brand p{font-size:10.5px}.pill{padding:7px 9px;font-size:10px}.sidebar{display:flex}.controls{gap:8px}.btn{font-size:13px;padding:0 10px}.stage-card{padding:10px}.section{padding:16px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 48 48" fill="none"><path d="M12 19v-4.5A2.5 2.5 0 0 1 14.5 12H19M29 12h4.5a2.5 2.5 0 0 1 2.5 2.5V19M36 29v4.5a2.5 2.5 0 0 1-2.5 2.5H29M19 36h-4.5A2.5 2.5 0 0 1 12 33.5V29" stroke="#22d3ee" stroke-width="2.4" stroke-linecap="round"/><circle cx="19" cy="22" r="1.8" fill="#67e8f9"/><circle cx="29" cy="22" r="1.8" fill="#67e8f9"/><path d="M18.5 28.5c1.5 2 3.2 2.8 5.5 2.8s4-.8 5.5-2.8" stroke="#60a5fa" stroke-width="2.2" stroke-linecap="round"/></svg>
+      </div>
+      <div><h1>NIMBA <span>FACE</span></h1><p>Reconnaissance faciale locale</p></div>
+    </div>
+    <div id="modelPill" class="pill loading"><i></i><span id="modelText">Chargement…</span></div>
+  </header>
+
+  <main class="layout">
+    <section class="card stage-card" aria-label="Caméra et analyse">
+      <div class="stage" id="stage">
+        <video id="video" playsinline muted autoplay hidden></video>
+        <img id="photo" alt="Photo à analyser" hidden>
+        <canvas id="overlay"></canvas>
+        <div id="liveBadge" class="live-badge" hidden><i></i>ANALYSE EN DIRECT</div>
+        <div id="stageHint" class="stage-hint">
+          <svg viewBox="0 0 96 96" fill="none" aria-hidden="true"><circle cx="48" cy="48" r="41" stroke="rgba(34,211,238,.13)" stroke-width="1.5"/><circle cx="48" cy="48" r="31" stroke="rgba(34,211,238,.19)" stroke-width="1.5" stroke-dasharray="4 7"/><path d="M25 38V30a5 5 0 0 1 5-5h8M58 25h8a5 5 0 0 1 5 5v8M71 58v8a5 5 0 0 1-5 5h-8M38 71h-8a5 5 0 0 1-5-5v-8" stroke="#22d3ee" stroke-width="3.2" stroke-linecap="round"/><circle cx="39" cy="44" r="3" fill="#67e8f9"/><circle cx="57" cy="44" r="3" fill="#67e8f9"/><path d="M37 56c3.3 4 7 6 11 6s7.7-2 11-6" stroke="#60a5fa" stroke-width="3.2" stroke-linecap="round"/></svg>
+          <strong>La caméra est éteinte</strong>
+          <span>Démarrez la caméra ou analysez une photo pour commencer.</span>
+        </div>
+      </div>
+      <div class="controls">
+        <button id="startBtn" class="btn primary" disabled>
+          <svg viewBox="0 0 24 24" fill="none"><path d="M4 7.5h3l1.5-2h7l1.5 2h3A1.5 1.5 0 0 1 21.5 9v9A1.5 1.5 0 0 1 20 19.5H4A1.5 1.5 0 0 1 2.5 18V9A1.5 1.5 0 0 1 4 7.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="13.2" r="3.4" stroke="currentColor" stroke-width="1.8"/></svg>
+          <span id="startBtnText">Démarrer la caméra</span>
+        </button>
+        <button id="photoBtn" class="btn ghost" disabled>
+          <svg viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="16" rx="3" stroke="currentColor" stroke-width="1.8"/><circle cx="8.5" cy="9.5" r="1.6" fill="currentColor"/><path d="m4 17 4.5-4.5 3.2 3.2 2.2-2.2L20 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Analyser photo
+        </button>
+      </div>
+      <input id="photoInput" type="file" accept="image/*" hidden>
+      <div id="summary" class="summary" data-kind="idle" role="status" aria-live="polite"><span class="dot"></span><span id="summaryText">Initialisation du moteur de reconnaissance…</span></div>
+      <div id="perf" class="perf" hidden></div>
+      <p class="disclaimer"><b>À savoir :</b> aucun modèle n’est fiable à 100 %. La reconnaissance dépend de la lumière, de l’angle et de la qualité des captures. Utilisez-la avec le consentement des personnes concernées, jamais comme seule preuve d’identité.</p>
+    </section>
+
+    <aside class="sidebar">
+      <section class="card section enroll-card">
+        <div class="enroll-head"><div class="enroll-icon"><svg viewBox="0 0 24 24" fill="none"><circle cx="9" cy="8" r="3.2" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 19c.4-3 2.5-4.8 5.5-4.8s5.1 1.8 5.5 4.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M18.5 8v6M15.5 11h6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></div><h2>Ajouter un visage</h2></div>
+        <p>Enregistrez une personne avec 3 à 5 captures : de face, légèrement de profil et dans une lumière correcte. Tout reste stocké sur cet appareil.</p>
+        <button id="openEnrollBtn" class="btn secondary full" disabled>+ Ajouter une personne</button>
+      </section>
+
+      <section class="card section">
+        <div class="section-head"><h2>Visages enregistrés</h2><span id="peopleCount" class="count">0</span></div>
+        <div id="peopleList" class="people-list"></div>
+      </section>
+
+      <section class="card section settings">
+        <label for="threshold">Seuil de correspondance <output id="thresholdVal">55 %</output></label>
+        <input id="threshold" type="range" min="30" max="85" step="1" value="55" aria-label="Seuil de correspondance">
+        <div class="hint">Plus le seuil est haut, plus la reconnaissance est stricte. Le pourcentage affiché est un indice de similarité, pas une probabilité certifiée.</div>
+      </section>
+    </aside>
+  </main>
+
+  <footer><span>🔒 Analyse locale sur votre appareil — aucune image envoyée sur Internet.</span><span><b>Editbyidriss2027</b></span></footer>
+</div>
+
+<div id="enrollModal" class="modal" hidden aria-hidden="true">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="enrollTitle">
+    <div class="sheet-head"><div><span class="eyebrow">ENRÔLEMENT</span><h2 id="enrollTitle">Ajouter une personne</h2></div><button id="closeEnrollBtn" class="close" aria-label="Fermer">×</button></div>
+    <label class="field" for="enrollName">Nom de la personne<input id="enrollName" type="text" maxlength="40" autocomplete="off" placeholder="Ex. Idrissa Bangoura"></label>
+    <div class="enroll-tips"><b>Conseils :</b> une seule personne par photo, visage net et dégagé, sans masque ni lunettes noires. Variez légèrement l’angle entre les captures.</div>
+    <div class="enroll-actions">
+      <button id="snapBtn" class="btn primary" disabled><svg viewBox="0 0 24 24" fill="none"><path d="M4 7.5h3l1.5-2h7l1.5 2h3A1.5 1.5 0 0 1 21.5 9v9A1.5 1.5 0 0 1 20 19.5H4A1.5 1.5 0 0 1 2.5 18V9A1.5 1.5 0 0 1 4 7.5Z" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="13.2" r="3.2" stroke="currentColor" stroke-width="1.8"/></svg>Capturer</button>
+      <button id="enrollPhotoBtn" class="btn ghost"><svg viewBox="0 0 24 24" fill="none"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Importer photos</button>
+    </div>
+    <input id="enrollFile" type="file" accept="image/*" multiple hidden>
+    <div id="enrollStatus" class="enroll-status">Choisissez des photos ou capturez depuis la caméra.</div>
+    <div id="sampleStrip" class="sample-strip"></div>
+    <button id="savePersonBtn" class="btn save full" disabled>Enregistrer la personne</button>
+  </div>
+</div>
+<div id="toast" class="toast" hidden role="status"></div>
+
+<script src="vendor/face-api.js"></script>
+<script>
+(function(){
+"use strict";
+const $=function(id){return document.getElementById(id);};
+const MODEL_PATH="./models";
+const DB_KEY="nimba_face_people_v1";
+const SETTINGS_KEY="nimba_face_threshold_v1";
+const MAX_SAMPLES=5;
+const SCORE_MID_DISTANCE=0.6;
+const video=$("video"), photo=$("photo"), overlay=$("overlay"), ctx=overlay.getContext("2d"), stage=$("stage");
+const startBtn=$("startBtn"), startBtnText=$("startBtnText"), photoBtn=$("photoBtn"), photoInput=$("photoInput");
+const summaryEl=$("summary"), summaryText=$("summaryText"), perfEl=$("perf"), liveBadge=$("liveBadge"), stageHint=$("stageHint");
+const modelPill=$("modelPill"), modelText=$("modelText"), thresholdInput=$("threshold"), thresholdVal=$("thresholdVal");
+const peopleList=$("peopleList"), peopleCount=$("peopleCount"), openEnrollBtn=$("openEnrollBtn");
+const enrollModal=$("enrollModal"), closeEnrollBtn=$("closeEnrollBtn"), enrollName=$("enrollName"), snapBtn=$("snapBtn"), enrollPhotoBtn=$("enrollPhotoBtn"), enrollFile=$("enrollFile"), enrollStatus=$("enrollStatus"), sampleStrip=$("sampleStrip"), savePersonBtn=$("savePersonBtn");
+const toastEl=$("toast");
+let modelsReady=false, engineName="";
+let stream=null, cameraRunning=false, photoMode=false, liveActive=false, pauseLive=false, processing=false;
+let highlightTimer=null, toastTimer=null;
+let sourceW=0, sourceH=0, coordScale=1;
+let overlayMirror=false;
+let lastItems=[], lastKind="live";
+let threshold=Number(localStorage.getItem(SETTINGS_KEY)||55);
+if(!Number.isFinite(threshold)||threshold<30||threshold>85) threshold=55;
+let enrollSamples=[], enrollBusy=false, modalOpen=false;
+let people=loadPeople();
+const COLORS=["#22d3ee","#60a5fa","#a78bfa","#f472b6","#34d399","#fbbf24","#fb7185","#2dd4bf"];
+
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+function normalize(v){let n=0;for(let i=0;i<v.length;i++) n+=v[i]*v[i];n=Math.sqrt(n)||1;return Array.from(v,function(x){return x/n;});}
+function distance(a,b){let s=0;for(let i=0;i<a.length;i++){let d=a[i]-b[i];s+=d*d;}return Math.sqrt(s);}
+function scoreFromDistance(d){return clamp(Math.round(100*Math.exp(-Math.pow(d/SCORE_MID_DISTANCE,2)*Math.LN2)),0,100);}
+function averageDescriptors(list){let out=new Array(128).fill(0);list.forEach(function(d){for(let i=0;i<128;i++) out[i]+=d[i];});return normalize(out);}
+function loadPeople(){try{const a=JSON.parse(localStorage.getItem(DB_KEY)||"[]");if(!Array.isArray(a)) return [];return a.filter(function(p){return p&&p.name&&Array.isArray(p.descriptor)&&p.descriptor.length===128&&Array.isArray(p.samples)&&p.samples.length;});}catch(e){return[];}}
+function persistPeople(){try{localStorage.setItem(DB_KEY,JSON.stringify(people));return true;}catch(e){toast("Stockage plein : impossible de sauvegarder.");return false;}}
+function setModel(state,text){modelPill.className="pill "+state;modelText.textContent=text;}
+function setSummary(text,kind){summaryEl.dataset.kind=kind||"idle";summaryText.textContent=text;}
+function setEnrollStatus(text,type){enrollStatus.textContent=text;if(type) enrollStatus.dataset.type=type;else delete enrollStatus.dataset.type;}
+function toast(msg){if(toastTimer)clearTimeout(toastTimer);toastEl.textContent=msg;toastEl.hidden=false;toastTimer=setTimeout(function(){toastEl.hidden=true;},2600);}
+function fmtDuration(ms){return ms<1000?Math.round(ms)+" ms":(ms/1000).toFixed(1).replace(".",",")+" s";}
+
+function updateThresholdUi(){thresholdVal.textContent=threshold+" %";thresholdInput.value=threshold;const pct=(threshold-30)/(85-30)*100;thresholdInput.style.setProperty("--fill",pct.toFixed(1)+"%");}
+thresholdInput.addEventListener("input",function(){threshold=Number(thresholdInput.value);try{localStorage.setItem(SETTINGS_KEY,String(threshold));}catch(e){}updateThresholdUi();if(photoMode&&lastKind==="photo"&&lastItems.length){reclassifyPhoto();}});
+
+function classifyDescriptor(desc){
+  if(!people.length) return null;
+  let best=null;
+  for(let i=0;i<people.length;i++){
+    const p=people[i], d=distance(desc,p.descriptor), sc=scoreFromDistance(d);
+    if(!best||d<best.distance) best={person:p,distance:d,score:sc};
+  }
+  if(!best) return null;
+  best.recognized=best.score>=threshold;
+  return best;
+}
+function packResults(results){return results.map(function(r){const b=r.detection.box;const desc=Array.from(r.descriptor);return {box:{x:b.x,y:b.y,width:b.width,height:b.height},detScore:r.detection.score,descriptor:desc,match:classifyDescriptor(desc)};});}
+
+function roundRectPath(c,x,y,w,h,r){r=Math.min(r,w/2,h/2);c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();}
+function drawDetections(items,mirror){
+  ctx.clearRect(0,0,overlay.width,overlay.height);
+  if(!items||!items.length) return;
+  const S=coordScale, cw=overlay.width;
+  const fs=Math.max(12,Math.round(cw/34)), padX=Math.max(6,Math.round(fs*.42)), lh=fs+padX*1.35;
+  items.forEach(function(it){
+    const b=it.box;
+    const x=(mirror?sourceW-b.x-b.width:b.x)*S;
+    const y=b.y*S, w=b.width*S, h=b.height*S;
+    const ok=!!(it.match&&it.match.recognized);
+    const color=ok?"#34d399":"#fbbf24";
+    const label=ok?(it.match.person.name+" · "+it.match.score+" %"):(people.length?"Inconnu":"Visage détecté");
+    ctx.save();
+    ctx.lineWidth=Math.max(2.3,cw/190);
+    ctx.strokeStyle=color;
+    ctx.shadowColor=color;ctx.shadowBlur=Math.max(6,cw/70);
+    roundRectPath(ctx,x,y,w,h,Math.max(7,w*.035));ctx.stroke();
+    ctx.shadowBlur=0;
+    ctx.font="700 "+fs+"px Inter, Segoe UI, Roboto, Arial, sans-serif";
+    const tw=ctx.measureText(label).width;
+    const bw=tw+padX*2;
+    let bx=clamp(x,0,Math.max(0,cw-bw));
+    let by=y-lh-4; if(by<0) by=y+5;
+    ctx.fillStyle=color;
+    roundRectPath(ctx,bx,by,bw,lh,Math.max(5,Math.round(fs*.3)));ctx.fill();
+    ctx.fillStyle="#04111d";ctx.textBaseline="middle";ctx.fillText(label,bx+padX,by+lh/2+0.5);
+    ctx.restore();
+  });
+}
+function updatePhotoSummary(items){
+  if(!items.length){setSummary("Aucun visage détecté sur cette photo. Essayez une image plus nette, de face et mieux éclairée.","warn");return;}
+  let recognized=0;const names=[];
+  items.forEach(function(it){if(it.match&&it.match.recognized){recognized++;names.push(it.match.person.name+" ("+it.match.score+" %)");}});
+  const n=items.length;
+  if(!people.length){setSummary(n+(n>1?" visages détectés":" visage détecté")+" · aucune personne enregistrée pour l’identifier.","warn");return;}
+  if(recognized===n){setSummary(n+(n>1?" visages reconnus : ":" visage reconnu : ")+names.join(", "),"ok");}
+  else if(recognized>0){setSummary(n+" visages détectés · "+recognized+" reconnu"+(recognized>1?"s":"")+" · "+(n-recognized)+" inconnu"+(n-recognized>1?"s":"")+".","ok");}
+  else{setSummary(n+(n>1?" visages détectés · aucun": " visage détecté · aucun")+" ne correspond aux personnes enregistrées.","warn");}
+}
+function reclassifyPhoto(){lastItems.forEach(function(it){it.match=classifyDescriptor(it.descriptor);});drawDetections(lastItems,false);updatePhotoSummary(lastItems);}
+
+function syncOverlayToVideo(){
+  if(!video.videoWidth) return;
+  sourceW=video.videoWidth;sourceH=video.videoHeight;coordScale=1;overlayMirror=true;
+  stage.style.aspectRatio=sourceW+" / "+sourceH;overlay.width=sourceW;overlay.height=sourceH;
+}
+video.addEventListener("loadedmetadata",syncOverlayToVideo);
+
+async function startCamera(){
+  if(!modelsReady) return;
+  if(cameraRunning){stopCamera(false);return;}
+  photoMode=false;photo.hidden=true;if(photo.src&&photo.src.indexOf("blob:")===0){URL.revokeObjectURL(photo.src);photo.src="";}
+  overlay.getContext("2d").clearRect(0,0,overlay.width,overlay.height);
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:"user",width:{ideal:960},height:{ideal:720}}});
+  }catch(err){
+    let msg="Impossible d’ouvrir la caméra.";
+    if(err&&(err.name==="NotAllowedError"||err.name==="SecurityError")) msg="Accès caméra refusé. Autorisez la caméra dans Chrome puis réessayez.";
+    else if(err&&err.name==="NotFoundError") msg="Aucune caméra détectée sur cet appareil.";
+    else if(err&&err.name==="NotReadableError") msg="La caméra est déjà utilisée par une autre application.";
+    setSummary(msg,"danger");return;
+  }
+  video.hidden=false;photo.hidden=true;video.srcObject=stream;
+  try{await video.play();}catch(e){}
+  cameraRunning=true;liveActive=true;pauseLive=false;
+  syncOverlayToVideo();
+  stageHint.hidden=true;liveBadge.hidden=false;perfEl.hidden=false;
+  startBtn.classList.remove("primary");startBtn.classList.add("camera-on");startBtn.querySelector("svg").style.display="none";
+  startBtnText.textContent="Arrêter la caméra";
+  setSummary("Caméra active. Placez un visage dans le cadre.","idle");
+  updateEnrollButtons();
+  liveLoop();
+}
+function stopCamera(keepPhoto){
+  liveActive=false;cameraRunning=false;processing=false;
+  if(stream){stream.getTracks().forEach(function(t){try{t.stop();}catch(e){}});stream=null;}
+  try{video.pause();}catch(e){} video.srcObject=null;video.hidden=true;
+  ctx.clearRect(0,0,overlay.width,overlay.height);
+  liveBadge.hidden=true;perfEl.hidden=true;
+  startBtn.classList.remove("camera-on");startBtn.classList.add("primary");startBtn.querySelector("svg").style.display="";
+  startBtnText.textContent="Démarrer la caméra";
+  if(!keepPhoto){photoMode=false;photo.hidden=true;stageHint.hidden=false;stage.style.aspectRatio="4 / 3";overlay.width=overlay.clientWidth||640;overlay.height=overlay.clientHeight||480;coordScale=1;setSummary(people.length?"Caméra arrêtée. Démarrez-la pour reconnaître un visage.":"Moteur prêt. Ajoutez une personne ou démarrez la caméra.","idle");}
+  updateEnrollButtons();
+}
+startBtn.addEventListener("click",startCamera);
+
+async function liveLoop(){
+  if(!liveActive) return;
+  if(pauseLive||document.hidden||processing||!video.videoWidth){setTimeout(liveLoop,130);return;}
+  processing=true;const t0=performance.now();
+  try{
+    const opts=new faceapi.TinyFaceDetectorOptions({inputSize:320,scoreThreshold:0.45});
+    const res=await faceapi.detectAllFaces(video,opts).withFaceLandmarks().withFaceDescriptors();
+    if(!liveActive) return;
+    const items=packResults(res);lastItems=items;lastKind="live";drawDetections(items,true);
+    const dt=performance.now()-t0;
+    if(!items.length){setSummary("Aucun visage dans le cadre. Rapprochez-vous et regardez la caméra.","idle");}
+    else{
+      const parts=items.map(function(it){return it.match&&it.match.recognized?it.match.person.name+" "+it.match.score+" %":"Inconnu";});
+      const any=items.some(function(it){return it.match&&it.match.recognized;});
+      setSummary(items.length+(items.length>1?" visages":" visage")+" · "+parts.join(" · "),any?"ok":"warn");
+    }
+    const fps=dt>0?(1000/dt):0;
+    perfEl.textContent=(engineName||"CPU")+" · "+fps.toFixed(1).replace(".",",")+" analyses/s · "+fmtDuration(dt)+" par image";
+  }catch(err){console.warn("Analyse en direct :",err);setSummary("Erreur pendant l’analyse : "+err.message,"danger");}
+  finally{processing=false;}
+  if(liveActive) setTimeout(liveLoop,120);
+}
+
+photoBtn.addEventListener("click",function(){if(modelsReady&&!photoMode) photoInput.click();});
+photoInput.addEventListener("change",function(e){const f=e.target.files&&e.target.files[0];e.target.value="";if(f) analyzePhotoFile(f);});
+async function analyzePhotoFile(file){
+  if(!modelsReady) return;
+  photoMode=true;stopCamera(true);
+  if(photo.src&&photo.src.indexOf("blob:")===0){URL.revokeObjectURL(photo.src);}
+  const url=URL.createObjectURL(file);photo.src=url;photo.hidden=false;stageHint.hidden=true;liveBadge.hidden=true;perfEl.hidden=true;
+  setSummary("Analyse de la photo en cours…","idle");
+  try{await new Promise(function(resolve,reject){if(photo.complete&&photo.naturalWidth){resolve();return;}photo.onload=resolve;photo.onerror=function(){reject(new Error("Image illisible"));};});}catch(err){setSummary("Impossible de lire cette image.","danger");return;}
+  sourceW=photo.naturalWidth;sourceH=photo.naturalHeight;
+  if(!sourceW||!sourceH){setSummary("Image vide ou invalide.","danger");return;}
+  const k=Math.min(1,1280/sourceW);coordScale=k;overlay.width=Math.round(sourceW*k);overlay.height=Math.round(sourceH*k);overlayMirror=false;
+  stage.style.aspectRatio=sourceW+" / "+sourceH;
+  const t0=performance.now();
+  try{
+    const res=await faceapi.detectAllFaces(photo,new faceapi.SsdMobilenetv1Options({minConfidence:0.45})).withFaceLandmarks().withFaceDescriptors();
+    const items=packResults(res);lastItems=items;lastKind="photo";drawDetections(items,false);updatePhotoSummary(items);
+    perfEl.hidden=false;perfEl.textContent="Photo "+sourceW+" × "+sourceH+" px · "+fmtDuration(performance.now()-t0);
+  }catch(err){console.error(err);setSummary("Erreur d’analyse de la photo : "+err.message,"danger");}
+}
+
+function updateEnrollButtons(){
+  snapBtn.disabled=enrollBusy||!cameraRunning;
+  enrollPhotoBtn.disabled=enrollBusy;
+  savePersonBtn.disabled=enrollBusy||!enrollSamples.length||enrollName.value.trim().length<2;
+  const nm=enrollName.value.trim();
+  savePersonBtn.textContent=enrollSamples.length?("Enregistrer"+(nm?" "+nm:" la personne")+" ("+enrollSamples.length+"/"+MAX_SAMPLES+")"):"Enregistrer la personne";
+}
+enrollName.addEventListener("input",updateEnrollButtons);
+function openEnroll(){
+  if(!modelsReady) return;
+  enrollSamples=[];enrollName.value="";enrollBusy=false;modalOpen=true;pauseLive=true;
+  setEnrollStatus("Choisissez une ou plusieurs photos, ou capturez depuis la caméra.","");
+  renderSamples();updateEnrollButtons();
+  enrollModal.hidden=false;enrollModal.setAttribute("aria-hidden","false");
+  requestAnimationFrame(function(){enrollModal.classList.add("open");});
+  setTimeout(function(){try{enrollName.focus({preventScroll:true});}catch(e){}},220);
+}
+function closeEnroll(){
+  if(enrollBusy) return;
+  modalOpen=false;pauseLive=false;enrollModal.classList.remove("open");
+  setTimeout(function(){if(!modalOpen){enrollModal.hidden=true;enrollModal.setAttribute("aria-hidden","true");}},220);
+}
+openEnrollBtn.addEventListener("click",openEnroll);
+closeEnrollBtn.addEventListener("click",closeEnroll);
+enrollModal.addEventListener("click",function(e){if(e.target===enrollModal) closeEnroll();});
+document.addEventListener("keydown",function(e){if(e.key==="Escape"&&modalOpen) closeEnroll();});
+
+function renderSamples(){
+  sampleStrip.innerHTML="";
+  enrollSamples.forEach(function(s,idx){
+    const d=document.createElement("div");d.className="sample";
+    const im=document.createElement("img");im.src=s.thumb;im.alt="Capture "+(idx+1);
+    const badge=document.createElement("span");badge.textContent=String(idx+1);
+    const btn=document.createElement("button");btn.type="button";btn.setAttribute("aria-label","Retirer la capture "+(idx+1));btn.textContent="×";
+    btn.addEventListener("click",function(){if(enrollBusy)return;enrollSamples.splice(idx,1);renderSamples();updateEnrollButtons();setEnrollStatus(enrollSamples.length?"Capture retirée. Il reste "+enrollSamples.length+" capture"+(enrollSamples.length>1?"s":"")+".":"Toutes les captures ont été retirées.","");});
+    d.appendChild(im);d.appendChild(badge);d.appendChild(btn);sampleStrip.appendChild(d);
+  });
+}
+function makeThumb(source,box){
+  const c=document.createElement("canvas");c.width=128;c.height=128;const g=c.getContext("2d");
+  const sw=source.width||source.videoWidth, sh=source.height||source.videoHeight;
+  const side=Math.max(box.width,box.height)*1.45;
+  const cx=box.x+box.width/2, cy=box.y+box.height/2;
+  let sx=cx-side/2, sy=cy-side/2;const s=Math.min(side,sw,sh);
+  sx=clamp(sx,0,Math.max(0,sw-s));sy=clamp(sy,0,Math.max(0,sh-s));
+  g.fillStyle="#020617";g.fillRect(0,0,128,128);
+  try{g.drawImage(source,sx,sy,s,s,0,0,128,128);}catch(e){}
+  return c.toDataURL("image/jpeg",0.74);
+}
+snapBtn.addEventListener("click",async function(){
+  if(enrollBusy||!cameraRunning||!video.videoWidth) return;
+  const c=document.createElement("canvas");c.width=video.videoWidth;c.height=video.videoHeight;c.getContext("2d").drawImage(video,0,0,c.width,c.height);
+  await addEnrollSource(c,"caméra");
+});
+enrollPhotoBtn.addEventListener("click",function(){if(!enrollBusy) enrollFile.click();});
+enrollFile.addEventListener("change",async function(e){
+  const files=Array.from(e.target.files||[]);e.target.value="";if(!files.length)return;
+  for(let i=0;i<files.length;i++){
+    if(enrollSamples.length>=MAX_SAMPLES){setEnrollStatus("Limite de "+MAX_SAMPLES+" captures atteinte.","warn");break;}
+    if(!files[i].type.startsWith("image/")) continue;
+    await addEnrollFile(files[i]);
+  }
+  updateEnrollButtons();
+});
+async function addEnrollFile(file){
+  if(enrollBusy) return;
+  enrollBusy=true;updateEnrollButtons();setEnrollStatus("Lecture de la photo…","");
+  let url;
+  try{
+    url=URL.createObjectURL(file);const img=new Image();
+    await new Promise(function(resolve,reject){img.onload=resolve;img.onerror=function(){reject(new Error("Image illisible"));};img.src=url;});
+    const sc=Math.min(1,1280/Math.max(img.naturalWidth,img.naturalHeight));
+    const c=document.createElement("canvas");c.width=Math.round(img.naturalWidth*sc);c.height=Math.round(img.naturalHeight*sc);
+    c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+    enrollBusy=false;
+    await addEnrollSource(c,"photo "+file.name);
+  }catch(err){enrollBusy=false;setEnrollStatus("Impossible de lire cette image : "+err.message,"err");updateEnrollButtons();}
+  finally{if(url)URL.revokeObjectURL(url);}
+}
+async function addEnrollSource(canvas,origin){
+  if(enrollSamples.length>=MAX_SAMPLES){setEnrollStatus("Limite de "+MAX_SAMPLES+" captures atteinte.","warn");return;}
+  enrollBusy=true;updateEnrollButtons();setEnrollStatus("Détection et calcul de l’empreinte faciale…","");
+  try{
+    const res=await faceapi.detectAllFaces(canvas,new faceapi.SsdMobilenetv1Options({minConfidence:0.5})).withFaceLandmarks().withFaceDescriptors();
+    if(!res.length){setEnrollStatus("Aucun visage détecté. Rapprochez-vous, éclairez mieux le visage et évitez les lunettes noires ou le masque.","err");return;}
+    res.sort(function(a,b){return (b.detection.box.width*b.detection.box.height)-(a.detection.box.width*a.detection.box.height);});
+    const best=res[0], desc=normalize(Array.from(best.descriptor));
+    if(desc.length!==128){setEnrollStatus("Empreinte faciale invalide. Réessayez avec une autre photo.","err");return;}
+    enrollSamples.push({descriptor:desc,thumb:makeThumb(canvas,best.detection.box),origin:origin});
+    renderSamples();
+    let msg=enrollSamples.length+" capture"+(enrollSamples.length>1?"s":"")+" enregistrée"+(enrollSamples.length>1?"s":"")+".";
+    if(res.length>1) msg="⚠ "+res.length+" visages détectés : seul le plus grand a été utilisé. "+msg;
+    if(enrollSamples.length<3) msg+=" Ajoutez encore "+(3-enrollSamples.length)+" capture"+((3-enrollSamples.length)>1?"s":"")+" pour plus de fiabilité.";
+    else msg+=" Vous pouvez enregistrer cette personne ou ajouter d’autres angles.";
+    setEnrollStatus(msg,res.length>1?"warn":"ok");
+  }catch(err){console.error(err);setEnrollStatus("Erreur pendant l’analyse : "+err.message,"err");}
+  finally{enrollBusy=false;updateEnrollButtons();}
+}
+savePersonBtn.addEventListener("click",function(){
+  if(enrollBusy) return;
+  const name=enrollName.value.trim();
+  if(name.length<2){setEnrollStatus("Saisissez d’abord le nom de la personne.","err");enrollName.focus();return;}
+  if(!enrollSamples.length){setEnrollStatus("Ajoutez au moins une capture du visage.","err");return;}
+  if(people.some(function(p){return p.name.toLocaleLowerCase()===name.toLocaleLowerCase();})){setEnrollStatus("Ce nom existe déjà. Choisissez un autre nom ou supprimez d’abord cette personne.","err");return;}
+  const ds=enrollSamples.map(function(s){return s.descriptor;});
+  const person={id:"p_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2,7),name:name,createdAt:new Date().toISOString(),descriptor:averageDescriptors(ds),samples:ds,avatar:enrollSamples[0].thumb,color:COLORS[people.length%COLORS.length]};
+  people.push(person);
+  if(!persistPeople()){people.pop();return;}
+  modalOpen=false;pauseLive=false;enrollModal.classList.remove("open");
+  setTimeout(function(){enrollModal.hidden=true;enrollModal.setAttribute("aria-hidden","true");},220);
+  renderPeople();toast(name+" enregistré avec "+ds.length+" capture"+(ds.length>1?"s":""));
+});
+function renderPeople(){
+  peopleCount.textContent=String(people.length);
+  if(!people.length){peopleList.innerHTML='<div class="empty"><svg viewBox="0 0 48 48" fill="none"><circle cx="24" cy="24" r="20" stroke="currentColor" stroke-width="1.5" stroke-dasharray="4 5"/><circle cx="19" cy="21" r="2" fill="currentColor"/><circle cx="29" cy="21" r="2" fill="currentColor"/><path d="M18 29c2 2.2 4 3.2 6 3.2s4-1 6-3.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><span>Aucune personne enregistrée.<br>Ajoutez un visage pour commencer.</span></div>';return;}
+  peopleList.innerHTML="";
+  people.forEach(function(p){
+    const row=document.createElement("div");row.className="person";
+    const im=document.createElement("img");im.alt=p.name;im.src=p.avatar||"";
+    const meta=document.createElement("div");meta.className="meta";
+    const nm=document.createElement("div");nm.className="name";nm.textContent=p.name;
+    const sub=document.createElement("div");sub.className="sub";sub.textContent=p.samples.length+" capture"+(p.samples.length>1?"s":"")+" · stocké localement";
+    meta.appendChild(nm);meta.appendChild(sub);
+    const del=document.createElement("button");del.className="icon-btn";del.setAttribute("aria-label","Supprimer "+p.name);del.innerHTML='<svg viewBox="0 0 24 24" fill="none"><path d="M4 7h16M9 7V5h6v2M6.5 7l.8 12h9.4l.8-12M10 11v5M14 11v5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    del.addEventListener("click",function(){
+      if(!window.confirm("Supprimer "+p.name+" et ses données faciales de cet appareil ?")) return;
+      people=people.filter(function(x){return x.id!==p.id;});persistPeople();renderPeople();toast(p.name+" supprimé");
+      if(photoMode&&lastKind==="photo"&&lastItems.length) reclassifyPhoto();
+      if(!cameraRunning&&!photoMode) setSummary(people.length?"Une personne a été supprimée.":"Plus aucune personne enregistrée. Ajoutez un visage pour commencer.","idle");
+    });
+    row.appendChild(im);row.appendChild(meta);row.appendChild(del);peopleList.appendChild(row);
+  });
+}
+
+(async function init(){
+  updateThresholdUi();renderPeople();
+  if(!window.faceapi){setModel("error","Bibliothèque absente");setSummary("La bibliothèque de reconnaissance n’a pas pu être chargée.","danger");return;}
+  try{
+    // Choisit explicitement WebGL quand il existe, sinon bascule sur le moteur CPU local.
+    let chosenBackend="";
+    for(const backendName of ["webgl","cpu"]){
+      try{
+        const ok=await faceapi.tf.setBackend(backendName);
+        if(ok!==false){await faceapi.tf.ready();const got=faceapi.tf.getBackend();if(got===backendName){chosenBackend=got;break;}}
+      }catch(e){console.warn("Moteur "+backendName+" indisponible : "+e.message);}
+    }
+    if(!chosenBackend) throw new Error("Aucun moteur de calcul compatible (WebGL/CPU).");
+    engineName=chosenBackend;
+    setModel("loading","Détecteur…");
+    await faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_PATH);
+    await faceapi.nets.ssdMobilenetv1.loadFromUri(MODEL_PATH);
+    setModel("loading","Points clés…");
+    await faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_PATH);
+    setModel("loading","Reconnaissance…");
+    await faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_PATH);
+    engineName=chosenBackend;
+    modelsReady=true;setModel("ready","Moteur prêt");
+    startBtn.disabled=false;photoBtn.disabled=false;openEnrollBtn.disabled=false;
+    setSummary(people.length?"Moteur prêt. "+people.length+" personne"+(people.length>1?"s":"")+" enregistrée"+(people.length>1?"s":"")+". Démarrez la caméra ou analysez une photo.":"Moteur prêt. Ajoutez une personne ou démarrez la caméra.","idle");
+  }catch(err){
+    console.error(err);setModel("error","Erreur moteur");setSummary("Impossible de charger les modèles : "+err.message,"danger");
+  }
+})();
+})();
+</script>
+</body>
+</html>
